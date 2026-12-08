@@ -307,11 +307,15 @@
     text-decoration: none;
     background: var(--text);
     color: var(--bg);
+    font-family: inherit;
     font-size: 13.5px;
     font-weight: 700;
     padding: 11px;
+    border: none;
     border-radius: 12px;
+    cursor: pointer;
   }
+  .ask-btn:disabled { opacity: 0.6; cursor: wait; }
 
   .modal-bg {
     position: fixed;
@@ -421,7 +425,7 @@
 <div class="bottom-bar">
   <div class="bottom-inner">
     <button class="add-btn" onclick="openModal()">+ 내 코드 공유</button>
-    <a class="ask-btn" href="prompt:vooy랑 키링 최신 초대 코드 웹에서 새로 찾아서 초대 코드 앱에 채워줘">🔍 새 코드 더 찾기</a>
+    <button class="ask-btn" type="button" id="searchMoreBtn" onclick="searchMoreLive()">🔍 새 코드 더 찾기</button>
   </div>
 </div>
 
@@ -644,6 +648,29 @@ async function submitInvite() {
     showToast('초대 코드를 공유했어요!');
   } catch (e) {
     showToast('네트워크 오류가 났어요.');
+  }
+}
+
+async function searchMoreLive() {
+  const btn = document.getElementById('searchMoreBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '🔎 웹에서 찾는 중...'; }
+  try {
+    const r = await fetch('api/live?force=1');
+    const d = await r.json();
+    if (d.items) {
+      items = d.items;
+      render();
+      if (d.last_scan) document.getElementById('scanTime').textContent = '최근 확인: ' + d.last_scan;
+    }
+    if (d.added > 0) {
+      showToast('새 초대 코드 ' + d.added + '건을 찾아서 추가했어요!');
+    } else {
+      showToast('웹 검색·키링 상태 확인을 마쳤어요. (새 코드 0건)');
+    }
+  } catch (e) {
+    showToast('검색 연결이 잠깐 끊겼어요. 다시 눌러 주세요.');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔍 새 코드 더 찾기'; }
   }
 }
 
