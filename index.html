@@ -529,19 +529,30 @@ function render() {
   }).join('');
 }
 
-function copyCode(id, text) {
+async function copyCode(id, text) {
   let ok = false;
-  try {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    ok = document.execCommand('copy');
-    ta.remove();
-  } catch (e) {}
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch (e) {}
+  }
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, 99999);
+      ok = document.execCommand('copy');
+      ta.remove();
+    } catch (e) {}
+  }
   if (!ok) {
     const el = document.getElementById('code-' + id);
     if (el && window.getSelection) {
