@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>에이전트 초대 코드</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --surface-2: #eef1f5;
+    --text: #111318;
+    --muted: #667085;
+    --border: #e3e7ee;
+    --vooy: #5b4bff;
+    --vooy-bg: rgba(91, 75, 255, 0.1);
+    --keyring: #059669;
+    --keyring-bg: rgba(5, 150, 105, 0.11);
+    --live: #10b981;
+    --warn: #d97706;
+    --warn-bg: rgba(217, 119, 6, 0.12);
+    --dead: #98a2b3;
+    --dead-bg: rgba(152, 162, 179, 0.14);
+    --shadow: 0 2px 10px rgba(17, 19, 24, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0c0e12;
+      --surface: #151821;
+      --surface-2: #1e2330;
+      --text: #f3f5f9;
+      --muted: #98a2b3;
+      --border: #252b3b;
+      --vooy: #8b80ff;
+      --vooy-bg: rgba(139, 128, 255, 0.16);
+      --keyring: #34d399;
+      --keyring-bg: rgba(52, 211, 153, 0.15);
+      --live: #34d399;
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.15);
+      --dead: #667085;
+      --dead-bg: rgba(102, 112, 133, 0.18);
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.45;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  .wrap {
+    max-width: 840px;
+    margin: 0 auto;
+    padding: 16px 16px 24px;
+  }
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .title-area h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .live-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 5px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .live-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 700;
+    color: var(--live);
+  }
+  .live-dot::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--live);
+    animation: pulse 1.8s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(1.3); }
+  }
+  .scan-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 9px 13px;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    white-space: nowrap;
+  }
+  .scan-btn:disabled { opacity: 0.6; }
+
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 11px 12px;
+  }
+  .stat-label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .stat-val { font-size: 19px; font-weight: 800; margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .tab {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tab.active {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  @media (min-width: 680px) {
+    .grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 15px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card.exhausted {
+    opacity: 0.56;
+  }
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .svc-badge {
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 9px;
+    border-radius: 8px;
+  }
+  .svc-vooy { background: var(--vooy-bg); color: var(--vooy); }
+  .svc-keyring { background: var(--keyring-bg); color: var(--keyring); }
+
+  .st-badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 8px;
+  }
+  .st-available { background: rgba(16, 185, 129, 0.14); color: var(--live); }
+  .st-check { background: var(--warn-bg); color: var(--warn); }
+  .st-exhausted { background: var(--dead-bg); color: var(--dead); }
+
+  .claims-txt { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+
+  .code-box {
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 11px 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .code-str {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    word-break: break-all;
+    user-select: all;
+    -webkit-user-select: all;
+  }
+  .copy-btn {
+    border: none;
+    background: var(--text);
+    color: var(--bg);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 7px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .meta {
+    font-size: 12.5px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .open-link {
+    flex: 1;
+    text-align: center;
+    text-decoration: none;
+    background: var(--vooy);
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 10px 12px;
+    border-radius: 11px;
+  }
+  .svc-keyring-btn { background: var(--keyring); }
+  .report-btn {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 10px 11px;
+    border-radius: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .bottom-bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    z-index: 20;
+  }
+  .bottom-inner {
+    width: 100%;
+    max-width: 840px;
+    display: flex;
+    gap: 8px;
+  }
+  .add-btn {
+    flex: 1;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 11px;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .ask-btn {
+    flex: 1.2;
+    text-align: center;
+    text-decoration: none;
+    background: var(--text);
+    color: var(--bg);
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 11px;
+    border-radius: 12px;
+  }
+
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 40;
+    padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 100%;
+    max-width: 480px;
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 18px;
+    margin-bottom: env(safe-area-inset-bottom);
+  }
+  .modal h2 { margin: 0 0 12px; font-size: 17px; }
+  .field { margin-bottom: 11px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+  .field select, .field input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+  }
+  .modal-btns { display: flex; gap: 8px; margin-top: 14px; }
+  .btn-cancel {
+    flex: 1; padding: 11px; border-radius: 11px; border: 1px solid var(--border);
+    background: transparent; color: var(--text); font-weight: 700; font-family: inherit;
+  }
+  .btn-submit {
+    flex: 1.5; padding: 11px; border-radius: 11px; border: none;
+    background: var(--vooy); color: #fff; font-weight: 700; font-family: inherit;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(82px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    background: var(--text);
+    color: var(--bg);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 9px 15px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 50;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+  .empty {
+    text-align: center;
+    padding: 40px 16px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="title-area">
+      <h1>🎟️ 에이전트 초대 코드</h1>
+      <div class="live-row">
+        <span class="live-dot">LIVE</span>
+        <span id="scanTime">초기 데이터 로드됨</span>
+      </div>
+    </div>
+    <button class="scan-btn" id="scanBtn" onclick="scanLive(true)">🔄 실시간 스캔</button>
+  </div>
+
+  <div class="summary-strip">
+    <div class="stat-box">
+      <div class="stat-label">사용 가능</div>
+      <div class="stat-val" id="statAvail">-</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">vooy</div>
+      <div class="stat-val" id="statVooy">-</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">키링</div>
+      <div class="stat-val" id="statKeyring">-</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-filter="all" onclick="setFilter('all', this)">전체</button>
+    <button class="tab" data-filter="vooy" onclick="setFilter('vooy', this)">vooy (부이)</button>
+    <button class="tab" data-filter="keyring" onclick="setFilter('keyring', this)">키링 (Keyring)</button>
+  </div>
+
+  <div class="grid" id="list"></div>
+</div>
+
+<div class="bottom-bar">
+  <div class="bottom-inner">
+    <button class="add-btn" onclick="openModal()">+ 내 코드 공유</button>
+    <a class="ask-btn" href="prompt:vooy랑 키링 최신 초대 코드 웹에서 새로 찾아서 초대 코드 앱에 채워줘">🔍 새 코드 더 찾기</a>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <h2>내 초대 코드 · 링크 공유하기</h2>
+    <div class="field">
+      <label>앱 선택</label>
+      <select id="subService">
+        <option value="vooy">vooy (부이)</option>
+        <option value="keyring">키링 (Keyring)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>초대 코드 또는 링크</label>
+      <input id="subCode" placeholder="예: VY-ABCD-1234 또는 https://keyringapp.ai/..." />
+    </div>
+    <div class="field">
+      <label>한줄 메모 (선택)</label>
+      <input id="subNote" placeholder="예: 선착순 3명, 2자리 남음" />
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">취소</button>
+      <button class="btn-submit" onclick="submitInvite()">등록하기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let items = (window.initialData && window.initialData.items) ? window.initialData.items : [];
+let currentFilter = sessionStorage.getItem('invite_filter') || 'all';
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  sessionStorage.setItem('invite_filter', f);
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+  render();
+}
+
+function statusBadge(st) {
+  if (st === 'available') return '<span class="st-badge st-available">사용 가능</span>';
+  if (st === 'check') return '<span class="st-badge st-check">확인 필요</span>';
+  return '<span class="st-badge st-exhausted">마감/소진</span>';
+}
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function render() {
+  const avail = items.filter(i => i.status !== 'exhausted');
+  document.getElementById('statAvail').textContent = avail.length;
+  document.getElementById('statVooy').textContent = avail.filter(i => i.service === 'vooy').length;
+  document.getElementById('statKeyring').textContent = avail.filter(i => i.service === 'keyring').length;
+
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.filter === currentFilter));
+
+  const filtered = currentFilter === 'all' ? items : items.filter(i => i.service === currentFilter);
+  const el = document.getElementById('list');
+  if (!filtered.length) {
+    el.innerHTML = '<div class="empty">표시할 초대 코드가 없어요. 실시간 스캔을 눌러 보세요.</div>';
+    return;
+  }
+
+  el.innerHTML = filtered.map(it => {
+    const isVooy = it.service === 'vooy';
+    const svcCls = isVooy ? 'svc-vooy' : 'svc-keyring';
+    const svcName = isVooy ? 'vooy' : '키링';
+    const openCls = isVooy ? 'open-link' : 'open-link svc-keyring-btn';
+    const deadCls = it.status === 'exhausted' ? ' exhausted' : '';
+    const repLabel = it.status === 'exhausted' ? '복구' : '소진 신고';
+    const repAct = it.status === 'exhausted' ? 'restore' : 'exhausted';
+    return `
+      <div class="card${deadCls}">
+        <div class="card-top">
+          <div class="badges">
+            <span class="svc-badge ${svcCls}">${svcName}</span>
+            ${statusBadge(it.status)}
+          </div>
+          <span class="claims-txt">복사 ${it.claims || 0}회</span>
+        </div>
+        <div class="code-box">
+          <span class="code-str" id="code-${esc(it.id)}">${esc(it.code)}</span>
+          <button class="copy-btn" onclick="copyCode('${esc(it.id)}', '${esc(isVooy ? it.code : it.url)}')">선택·복사</button>
+        </div>
+        <div class="meta">
+          <span>${esc(it.source)} · ${esc(it.note)}</span>
+          <span>확인 ${esc(it.checked_at || '-')}</span>
+        </div>
+        <div class="actions">
+          <a class="${openCls}" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer" onclick="markClaim('${esc(it.id)}')">초대 링크 열기</a>
+          <button class="report-btn" onclick="doAction('${esc(it.id)}', '${repAct}')">${repLabel}</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function copyCode(id, text) {
+  let ok = false;
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ok = document.execCommand('copy');
+    ta.remove();
+  } catch (e) {}
+  if (!ok) {
+    const el = document.getElementById('code-' + id);
+    if (el && window.getSelection) {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+    showToast('코드를 선택했어요. 길게 눌러 복사해 주세요!');
+  } else {
+    showToast('복사됐어요! 바로 가입에 붙여넣으세요.');
+  }
+  markClaim(id);
+}
+
+async function markClaim(id) {
+  try {
+    const r = await fetch('api/action', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({id, action: 'claim'})
+    });
+    const d = await r.json();
+    if (d.ok && d.items) { items = d.items; render(); }
+  } catch (e) {}
+}
+
+async function doAction(id, action) {
+  try {
+    const r = await fetch('api/action', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({id, action})
+    });
+    const d = await r.json();
+    if (d.ok && d.items) {
+      items = d.items;
+      render();
+      showToast(action === 'exhausted' ? '마감으로 표시했어요.' : '사용 가능으로 복구했어요.');
+    }
+  } catch (e) {}
+}
+
+async function scanLive(force) {
+  const btn = document.getElementById('scanBtn');
+  btn.disabled = true;
+  btn.textContent = '스캔 중...';
+  try {
+    const r = await fetch('api/live' + (force ? '?force=1' : ''));
+    const d = await r.json();
+    if (d.items) {
+      items = d.items;
+      document.getElementById('scanTime').textContent = '스캔: ' + (d.last_scan || '방금');
+      render();
+      if (force) {
+        showToast(d.added > 0 ? `새 코드 ${d.added}개 발견!` : '실시간 상태를 최신화했어요.');
+      }
+    }
+  } catch (e) {
+    if (force) showToast('스캔 중 잠시 오류가 났어요.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔄 실시간 스캔';
+  }
+}
+
+function openModal() { document.getElementById('modalBg').classList.add('open'); }
+function closeModal() { document.getElementById('modalBg').classList.remove('open'); }
+
+async function submitInvite() {
+  const service = document.getElementById('subService').value;
+  const code_or_url = document.getElementById('subCode').value.trim();
+  const note = document.getElementById('subNote').value.trim();
+  if (!code_or_url) { showToast('코드나 링크를 입력해 주세요.'); return; }
+  try {
+    const r = await fetch('api/submit', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({service, code_or_url, note})
+    });
+    const d = await r.json();
+    if (!d.ok) { showToast(d.error || '등록하지 못했어요.'); return; }
+    items = d.items;
+    document.getElementById('subCode').value = '';
+    document.getElementById('subNote').value = '';
+    closeModal();
+    render();
+    showToast('초대 코드를 공유했어요!');
+  } catch (e) {
+    showToast('네트워크 오류가 났어요.');
+  }
+}
+
+render();
+if (!window.initialData) {
+  fetch('api/load').then(r => r.json()).then(d => {
+    if (d.items && !items.length) { items = d.items; render(); }
+  }).catch(() => {});
+}
+scanLive(false);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') scanLive(false);
+});
+</script>
+</body>
+</html>
